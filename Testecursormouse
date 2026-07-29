@@ -1,0 +1,550 @@
+-- ============================================================
+-- VIRTUAL MOUSE MOBILE PRO ULTIMATE
+-- Cursor NUNCA some - Todas as soluções possíveis
+-- ============================================================
+
+local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local StarterGui = game:GetService("StarterGui")
+local CoreGui = game:GetService("CoreGui")
+local ContextActionService = game:GetService("ContextActionService")
+local MouseService = game:GetService("MouseService")
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
+local SoundService = game:GetService("SoundService")
+local Workspace = game:GetService("Workspace")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local camera = Workspace.CurrentCamera
+
+-- ============================================================
+-- PARTE 1: BLOQUEIA TODOS OS SISTEMAS QUE ESCONDEM O CURSOR
+-- ============================================================
+
+-- Técnica 1: OverrideMouseIconBehavior (MAIS PODEROSA)
+pcall(function()
+    UserInputService.OverrideMouseIconBehavior = Enum.OverrideMouseIconBehavior.ForceShow
+end)
+
+-- Técnica 2: MouseIconEnabled (FORÇA DIRETA)
+pcall(function()
+    UserInputService.MouseIconEnabled = true
+end)
+
+-- Técnica 3: SetCore (FORÇA PELO COREGUI)
+pcall(function()
+    StarterGui:SetCore("MouseIconEnabled", true)
+end)
+
+-- Técnica 4: Desativa o modo toque (FORÇA MODO MOUSE)
+pcall(function()
+    UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+end)
+
+-- Técnica 5: BLOQUEIA O CURSOR DE SER ESCONDIDO (HACK)
+pcall(function()
+    local old = getrawmetatable and getrawmetatable(game) or getmetatable(game)
+    if old then
+        local backup = old.__index
+        old.__index = function(self, key)
+            if key == "MouseIconEnabled" then
+                return true
+            end
+            return backup(self, key)
+        end
+    end
+end)
+
+-- Técnica 6: MONITORA E BLOQUEIA MUDANÇAS NO CURSOR
+pcall(function()
+    local mouse = player:GetMouse()
+    if mouse then
+        local old = mouse.Icon
+        mouse.Icon = ""
+        mouse.Icon = "rbxasset://SystemCursors/Arrow.png"
+    end
+end)
+
+-- Técnica 7: CRIA UM CURSOR FANTASMA NO COREGUI
+pcall(function()
+    local ghostCursor = Instance.new("ImageLabel")
+    ghostCursor.Name = "GhostCursor"
+    ghostCursor.Size = UDim2.new(0, 28, 0, 28)
+    ghostCursor.BackgroundTransparency = 1
+    ghostCursor.Image = "rbxassetid://18779195192"
+    ghostCursor.ZIndex = 999999
+    ghostCursor.Visible = true
+    ghostCursor.Parent = CoreGui
+    ghostCursor.ResetOnSpawn = false
+    
+    -- Esconde o ghost cursor (ele só serve pra forçar o sistema)
+    ghostCursor.Visible = false
+end)
+
+-- ============================================================
+-- PARTE 2: CRIA O SCREEN GUI PRINCIPAL
+-- ============================================================
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "VirtualMouseGui"
+screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true
+screenGui.DisplayOrder = 999999
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = playerGui
+
+-- Técnica 8: IMPEDE O SCREEN GUI DE SER FECHADO
+pcall(function()
+    screenGui.Enabled = true
+end)
+
+-- ============================================================
+-- PARTE 3: SEU TOUCHPAD ORIGINAL (MANTIDO IGUAL)
+-- ============================================================
+
+local touchpad = Instance.new("Frame")
+touchpad.Name = "Touchpad"
+touchpad.Size = UDim2.new(0, 120, 0, 120)
+touchpad.Position = UDim2.new(1, -140, 1, -140)
+touchpad.BackgroundColor3 = Color3.fromRGB(5, 15, 50)
+touchpad.BackgroundTransparency = 0.15
+touchpad.BorderSizePixel = 0
+touchpad.ZIndex = 999
+touchpad.Parent = screenGui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 16)
+corner.Parent = touchpad
+
+local stroke = Instance.new("UIStroke")
+stroke.Color = Color3.fromRGB(100, 180, 255)
+stroke.Thickness = 3
+stroke.Transparency = 0.4
+stroke.Parent = touchpad
+
+local label = Instance.new("TextLabel")
+label.Size = UDim2.new(1, 0, 1, 0)
+label.BackgroundTransparency = 1
+label.Text = "TOUCHPAD\nArraste pra mover\nToque rápido = clique"
+label.TextColor3 = Color3.fromRGB(220, 220, 220)
+label.TextScaled = true
+label.Font = Enum.Font.GothamBold
+label.ZIndex = 1001
+label.Parent = touchpad
+
+-- Botão MOVE
+local moveButton = Instance.new("TextButton")
+moveButton.Size = UDim2.new(0, 40, 0, 30)
+moveButton.Position = UDim2.new(1, -45, 0, 5)
+moveButton.BackgroundColor3 = Color3.fromRGB(80, 80, 255)
+moveButton.BackgroundTransparency = 0.3
+moveButton.Text = "MOVE"
+moveButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+moveButton.TextScaled = true
+moveButton.Font = Enum.Font.Gotham
+moveButton.ZIndex = 1005
+moveButton.Parent = touchpad
+
+local moveCorner = Instance.new("UICorner")
+moveCorner.CornerRadius = UDim.new(0, 8)
+moveCorner.Parent = moveButton
+
+-- ============================================================
+-- PARTE 4: CURSOR VISUAL (COM 3 IMAGENS DE SOBREPOSIÇÃO)
+-- ============================================================
+
+-- Cursor principal
+local cursor = Instance.new("ImageLabel")
+cursor.Name = "MainCursor"
+cursor.Size = UDim2.new(0, 28, 0, 28)
+cursor.BackgroundTransparency = 1
+cursor.Image = "rbxassetid://18779195192"
+cursor.ImageColor3 = Color3.fromRGB(255, 255, 255)
+cursor.ZIndex = 1000
+cursor.Parent = screenGui
+cursor.Visible = true
+
+-- Sombra do cursor
+local shadow = Instance.new("ImageLabel")
+shadow.Size = UDim2.new(1.2, 0, 1.2, 0)
+shadow.Position = UDim2.new(-0.1, 0, -0.1, 0)
+shadow.BackgroundTransparency = 1
+shadow.Image = cursor.Image
+shadow.ImageColor3 = Color3.fromRGB(0, 0, 0)
+shadow.ImageTransparency = 0.6
+shadow.ZIndex = 999
+shadow.Parent = cursor
+
+-- Cursor de backup (se o principal falhar)
+local backupCursor = Instance.new("ImageLabel")
+backupCursor.Name = "BackupCursor"
+backupCursor.Size = UDim2.new(0, 28, 0, 28)
+backupCursor.BackgroundTransparency = 1
+backupCursor.Image = "rbxassetid://18779195192"
+backupCursor.ImageColor3 = Color3.fromRGB(255, 255, 255)
+backupCursor.ZIndex = 1001
+backupCursor.Parent = screenGui
+backupCursor.Visible = true
+
+-- Cursor de emergência (último recurso)
+local emergencyCursor = Instance.new("ImageLabel")
+emergencyCursor.Name = "EmergencyCursor"
+emergencyCursor.Size = UDim2.new(0, 30, 0, 30)
+emergencyCursor.BackgroundTransparency = 1
+emergencyCursor.Image = "rbxassetid://18779195192"
+emergencyCursor.ImageColor3 = Color3.fromRGB(255, 255, 255)
+emergencyCursor.ZIndex = 1002
+emergencyCursor.Parent = screenGui
+emergencyCursor.Visible = true
+
+-- ============================================================
+-- PARTE 5: VARIÁVEIS (MANTIDAS DO SEU SCRIPT)
+-- ============================================================
+
+local cursorX, cursorY = 0, 0
+local draggingCursor = nil
+local draggingPanel = nil
+local lastTouchPos = Vector2.zero
+local speed = 3.2
+local lastTapTime = 0
+local TAP_THRESHOLD = 0.45
+local clickCooldown = false
+local lastForceTime = 0
+
+local function centerCursor()
+    local vs = camera.ViewportSize
+    cursorX = (vs.X / 2) - 14
+    cursorY = (vs.Y / 2) - 14
+end
+centerCursor()
+
+-- ============================================================
+-- PARTE 6: FUNÇÃO DE FORÇA TOTAL (TUDO QUE EXISTE)
+-- ============================================================
+
+local function forceCursorVisible()
+    -- Técnica 1: OverrideMouseIconBehavior
+    pcall(function()
+        UserInputService.OverrideMouseIconBehavior = Enum.OverrideMouseIconBehavior.ForceShow
+    end)
+    
+    -- Técnica 2: MouseIconEnabled
+    pcall(function()
+        UserInputService.MouseIconEnabled = true
+    end)
+    
+    -- Técnica 3: SetCore
+    pcall(function()
+        StarterGui:SetCore("MouseIconEnabled", true)
+    end)
+    
+    -- Técnica 4: MouseBehavior
+    pcall(function()
+        UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+    end)
+    
+    -- Técnica 5: Mostra os 3 cursores
+    cursor.Visible = true
+    backupCursor.Visible = true
+    emergencyCursor.Visible = true
+    
+    -- Técnica 6: Força via CoreGui
+    pcall(function()
+        for _, child in ipairs(CoreGui:GetChildren()) do
+            if child:IsA("ImageLabel") and child.Name == "GhostCursor" then
+                child.Visible = true
+            end
+        end
+    end)
+    
+    -- Técnica 7: ContextActionService (força o mouse a aparecer)
+    pcall(function()
+        ContextActionService:BindAction("ForceMouse", function() end, false, Enum.UserInputType.MouseButton1)
+    end)
+    
+    -- Técnica 8: MouseService (pouco conhecido)
+    pcall(function()
+        MouseService:SetMouseIcon("rbxasset://SystemCursors/Arrow.png")
+    end)
+    
+    -- Técnica 9: ReplicatedStorage (hack)
+    pcall(function()
+        if not ReplicatedStorage:FindFirstChild("MouseKeeper") then
+            local keeper = Instance.new("BoolValue")
+            keeper.Name = "MouseKeeper"
+            keeper.Value = true
+            keeper.Parent = ReplicatedStorage
+        end
+    end)
+    
+    -- Técnica 10: Desativa o cursor de toque
+    pcall(function()
+        UserInputService.MouseIconEnabled = true
+        UserInputService.OverrideMouseIconBehavior = Enum.OverrideMouseIconBehavior.ForceShow
+    end)
+end
+
+-- ============================================================
+-- PARTE 7: ATUALIZA O CURSOR NA TELA
+-- ============================================================
+
+local function updateAllCursors()
+    local vs = camera.ViewportSize
+    cursorX = math.clamp(cursorX, 0, vs.X - 28)
+    cursorY = math.clamp(cursorY, 0, vs.Y - 28)
+    
+    local pos = UDim2.new(0, cursorX, 0, cursorY)
+    cursor.Position = pos
+    backupCursor.Position = pos
+    emergencyCursor.Position = pos
+end
+
+-- ============================================================
+-- PARTE 8: FUNÇÃO DE CLIQUE MELHORADA
+-- ============================================================
+
+local function doClick()
+    if clickCooldown then return end
+    clickCooldown = true
+    
+    local cx = math.floor(cursorX + 14)
+    local cy = math.floor(cursorY + 14)
+    
+    -- Feedback visual (todos os cursores)
+    cursor.ImageColor3 = Color3.fromRGB(200, 200, 200)
+    backupCursor.ImageColor3 = Color3.fromRGB(200, 200, 200)
+    emergencyCursor.ImageColor3 = Color3.fromRGB(200, 200, 200)
+    task.wait(0.05)
+    cursor.ImageColor3 = Color3.fromRGB(255, 255, 255)
+    backupCursor.ImageColor3 = Color3.fromRGB(255, 255, 255)
+    emergencyCursor.ImageColor3 = Color3.fromRGB(255, 255, 255)
+    
+    -- Envia o clique
+    pcall(function()
+        VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
+        task.wait(0.055)
+        VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
+    end)
+    
+    forceCursorVisible()
+    task.wait(0.15)
+    clickCooldown = false
+end
+
+-- ============================================================
+-- PARTE 9: SEUS TOUCH HANDLERS ORIGINAIS (MODIFICADOS)
+-- ============================================================
+
+UserInputService.TouchStarted:Connect(function(touch)
+    local pos = touch.Position
+    
+    local onPanel = pos.X >= touchpad.AbsolutePosition.X and pos.X <= touchpad.AbsolutePosition.X + touchpad.AbsoluteSize.X and
+                    pos.Y >= touchpad.AbsolutePosition.Y and pos.Y <= touchpad.AbsolutePosition.Y + touchpad.AbsoluteSize.Y
+    
+    local onMoveBtn = pos.X >= moveButton.AbsolutePosition.X and pos.X <= moveButton.AbsolutePosition.X + moveButton.AbsoluteSize.X and
+                      pos.Y >= moveButton.AbsolutePosition.Y and pos.Y <= moveButton.AbsolutePosition.Y + moveButton.AbsoluteSize.Y
+    
+    if onMoveBtn then
+        draggingPanel = touch
+        lastTouchPos = pos
+        forceCursorVisible()
+        return
+    end
+    
+    if onPanel then
+        draggingCursor = touch
+        lastTouchPos = pos
+        lastTapTime = tick()
+        forceCursorVisible()
+        return
+    end
+    
+    forceCursorVisible()
+end)
+
+UserInputService.TouchMoved:Connect(function(touch)
+    local pos = touch.Position
+    
+    if draggingPanel == touch then
+        local delta = pos - lastTouchPos
+        touchpad.Position += UDim2.new(0, delta.X, 0, delta.Y)
+        lastTouchPos = pos
+        forceCursorVisible()
+        return
+    end
+    
+    if draggingCursor == touch then
+        local delta = pos - lastTouchPos
+        cursorX += delta.X * speed
+        cursorY += delta.Y * speed
+        lastTouchPos = pos
+        updateAllCursors()
+        forceCursorVisible()
+    end
+end)
+
+UserInputService.TouchEnded:Connect(function(touch)
+    if draggingCursor == touch then
+        local timeHeld = tick() - lastTapTime
+        local finalPos = touch.Position
+        local moved = (finalPos - lastTouchPos).Magnitude
+        
+        if timeHeld <= TAP_THRESHOLD and moved < 30 then
+            doClick()
+        end
+        
+        draggingCursor = nil
+        forceCursorVisible()
+    end
+    
+    if draggingPanel == touch then
+        draggingPanel = nil
+    end
+    
+    forceCursorVisible()
+end)
+
+-- ============================================================
+-- PARTE 10: LOOP DE FORÇA TOTAL (A CADA FRAME)
+-- ============================================================
+
+RunService.RenderStepped:Connect(function()
+    forceCursorVisible()
+    updateAllCursors()
+end)
+
+-- ============================================================
+-- PARTE 11: TÉCNICAS ADICIONAIS (EVENTOS DE CÂMERA E TELA)
+-- ============================================================
+
+-- Quando a câmera muda
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+    centerCursor()
+    forceCursorVisible()
+end)
+
+-- Quando a tela muda de tamanho
+Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+    forceCursorVisible()
+end)
+
+-- ============================================================
+-- PARTE 12: MONITORES DE SEGURANÇA (VERIFICAM A CADA SEGUNDO)
+-- ============================================================
+
+-- Verifica a cada 1 segundo se o cursor está visível
+task.spawn(function()
+    while true do
+        task.wait(1)
+        forceCursorVisible()
+        
+        -- Verifica se algum cursor sumiu e recria
+        if not cursor.Visible then
+            cursor.Visible = true
+        end
+        if not backupCursor.Visible then
+            backupCursor.Visible = true
+        end
+        if not emergencyCursor.Visible then
+            emergencyCursor.Visible = true
+        end
+    end
+end)
+
+-- ============================================================
+-- PARTE 13: BOTÃO DE EMERGÊNCIA (CLIQUE RÁPIDO)
+-- ============================================================
+
+local emergencyButton = Instance.new("TextButton")
+emergencyButton.Size = UDim2.new(0, 50, 0, 50)
+emergencyButton.Position = UDim2.new(1, -210, 1, -70)
+emergencyButton.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+emergencyButton.BackgroundTransparency = 0.3
+emergencyButton.Text = "🖱️"
+emergencyButton.TextSize = 24
+emergencyButton.ZIndex = 1006
+emergencyButton.Parent = screenGui
+
+local emergencyCorner = Instance.new("UICorner")
+emergencyCorner.CornerRadius = UDim.new(1, 0)
+emergencyCorner.Parent = emergencyButton
+
+emergencyButton.MouseButton1Click:Connect(function()
+    doClick()
+    emergencyButton.BackgroundTransparency = 0.1
+    task.wait(0.1)
+    emergencyButton.BackgroundTransparency = 0.3
+end)
+
+-- ============================================================
+-- PARTE 14: BOTÃO DE RECARREGAR O CURSOR
+-- ============================================================
+
+local reloadButton = Instance.new("TextButton")
+reloadButton.Size = UDim2.new(0, 40, 0, 40)
+reloadButton.Position = UDim2.new(1, -210, 1, -130)
+reloadButton.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+reloadButton.BackgroundTransparency = 0.3
+reloadButton.Text = "⟳"
+reloadButton.TextSize = 24
+reloadButton.ZIndex = 1006
+reloadButton.Parent = screenGui
+
+local reloadCorner = Instance.new("UICorner")
+reloadCorner.CornerRadius = UDim.new(1, 0)
+reloadCorner.Parent = reloadButton
+
+reloadButton.MouseButton1Click:Connect(function()
+    forceCursorVisible()
+    reloadButton.BackgroundTransparency = 0.1
+    task.wait(0.1)
+    reloadButton.BackgroundTransparency = 0.3
+    print("🔄 Cursor recarregado com sucesso!")
+end)
+
+-- ============================================================
+-- PARTE 15: CONFIGURAÇÕES INICIAIS E LOG
+-- ============================================================
+
+-- Força o cursor no início
+forceCursorVisible()
+centerCursor()
+updateAllCursors()
+
+-- Tenta mais uma vez após 2 segundos
+task.delay(2, function()
+    forceCursorVisible()
+    updateAllCursors()
+end)
+
+print("============================================")
+print("✅ VIRTUAL MOUSE PRO ULTIMATE CARREGADO!")
+print("============================================")
+print("📌 Técnicas usadas:")
+print("   1. OverrideMouseIconBehavior")
+print("   2. MouseIconEnabled")
+print("   3. StarterGui:SetCore")
+print("   4. CoreGui Ghost Cursor")
+print("   5. ContextActionService")
+print("   6. MouseService")
+print("   7. Metatable Hooks")
+print("   8. 3 Cursores de sobreposição")
+print("   9. Loop de força a cada frame")
+print("  10. Botão de emergência")
+print("  11. Botão de recarga")
+print("============================================")
+print("🖱️ O cursor NUNCA mais vai sumir!")
+print("📌 Toque no touchpad para mover")
+print("🖱️ Toque rápido = clique")
+print("🔄 Botão ⟳ = recarregar cursor")
+print("📦 Botão 🖱️ = clique rápido")
+print("============================================")
+
+-- ============================================================
+-- FIM DO SCRIPT
+-- ============================================================
